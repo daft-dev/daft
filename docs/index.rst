@@ -79,8 +79,13 @@ License
 **Daft** is free software made available under the *MIT License*. For details
 see `the LICENSE file <https://raw.github.com/daft-dev/daft/master/LICENSE.rst>`_.
 
+
+Citation
+--------
+
 If you use Daft in academic projects, acknowledgements are greatly
-appreciated.
+appreciated. You can cite Daft using the `Zenodo record
+<https://zenodo.org/record/3747801>`_.
 
 
 API
