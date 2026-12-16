@@ -813,11 +813,12 @@ class Node:
         else:
             aspect = ctx.aspect
 
+        dx, dy = x2 - x1, y2 - y1
+        if dx == 0.0 and dy == 0.0:
+            raise SameLocationError(edge)
+
         if self.shape == "ellipse":
             # Compute the distances.
-            dx, dy = x2 - x1, y2 - y1
-            if dx == 0.0 and dy == 0.0:
-                raise SameLocationError(edge)
             dist1 = np.sqrt(dy * dy + dx * dx / float(aspect * aspect))
 
             # Compute the fractional effect of the radii of the nodes.
@@ -829,24 +830,19 @@ class Node:
             return x0, y0
 
         elif self.shape == "rectangle":
-            dx, dy = x2 - x1, y2 - y1
+            if dx == 0.0:
+                return x1, y1 + self.scale * 0.5 * np.sign(dy)
+            if dy == 0.0:
+                return x1 + self.scale * aspect / 2.0 * np.sign(dx), y1
 
-            # theta = np.angle(complex(dx, dy))
-            # print(theta)
             # left or right intersection
-            dxx1 = self.scale * aspect / 2.0 * (np.sign(dx) or 1.0)
-            dyy1 = (
-                self.scale
-                * aspect
-                / 2.0
-                * np.abs(dy / dx)
-                * (np.sign(dy) or 1.0)
-            )
+            dxx1 = self.scale * aspect / 2.0 * np.sign(dx)
+            dyy1 = self.scale * aspect / 2.0 * np.abs(dy / dx) * np.sign(dy)
             val1 = np.abs(complex(dxx1, dyy1))
 
             # up or bottom intersection
-            dxx2 = self.scale * 0.5 * np.abs(dx / dy) * (np.sign(dx) or 1.0)
-            dyy2 = self.scale * 0.5 * (np.sign(dy) or 1.0)
+            dxx2 = self.scale * 0.5 * np.abs(dx / dy) * np.sign(dx)
+            dyy2 = self.scale * 0.5 * np.sign(dy)
             val2 = np.abs(complex(dxx2, dyy2))
 
             if val1 < val2:

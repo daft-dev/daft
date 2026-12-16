@@ -1,3 +1,5 @@
+import warnings
+
 import daft
 import pytest
 
@@ -71,3 +73,81 @@ def test_pop_multiple():
     _dict = {"ec": "none", "edgecolor": "none"}
     with pytest.raises(TypeError):
         daft._pop_multiple(_dict, "none", "ec", "edgecolor")
+
+
+def test_rectangle_axis_aligned_edges_no_warning():
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", RuntimeWarning)
+        with daft.PGM(dpi=150, alternate_style="outer") as pgm:
+            pgm.add_node(
+                "sb",
+                "Start\nBalance",
+                1,
+                4,
+                aspect=2.2,
+                observed=True,
+                plot_params={"facecolor": "cadetblue"},
+            )
+            pgm.add_node(
+                "ba",
+                "Bet\nAmount",
+                1,
+                3,
+                aspect=2.2,
+                shape="rectangle",
+                plot_params={"facecolor": "thistle"},
+            )
+            pgm.add_node("w", "Winnings", 2.7, 3, aspect=2.2, alternate=True)
+            pgm.add_edge("sb", "ba")
+            pgm.add_edge("ba", "w")
+            pgm.render()
+
+    runtime_warnings = [
+        w for w in caught if issubclass(w.category, RuntimeWarning)
+    ]
+    assert not runtime_warnings
+
+
+def test_overlap_rectangle_nodes():
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", RuntimeWarning)
+        with daft.PGM() as pgm:
+            pgm.add_node("node1", x=0, y=0, shape="rectangle")
+            pgm.add_node("node2", x=0, y=0, shape="rectangle")
+            pgm.add_edge("node1", "node2")
+            with pytest.raises(daft.SameLocationError):
+                pgm.render()
+
+    runtime_warnings = [
+        w for w in caught if issubclass(w.category, RuntimeWarning)
+    ]
+    assert not runtime_warnings
+
+
+def test_rectangle_frontier_coords():
+    with daft.PGM() as pgm:
+        node = daft.Node("r", "r", x=1.0, y=1.0, aspect=2.0, shape="rectangle")
+        edge = daft.Edge(node, node)
+        ctx = pgm._ctx
+        x1, y1 = ctx.convert(node.x, node.y)
+
+        assert node.get_frontier_coord((x1, y1 + 2.0), ctx, edge) == (
+            x1,
+            y1 + 0.5,
+        )
+        assert node.get_frontier_coord((x1, y1 - 2.0), ctx, edge) == (
+            x1,
+            y1 - 0.5,
+        )
+        assert node.get_frontier_coord((x1 + 2.0, y1), ctx, edge) == (
+            x1 + 1.0,
+            y1,
+        )
+        assert node.get_frontier_coord((x1 - 2.0, y1), ctx, edge) == (
+            x1 - 1.0,
+            y1,
+        )
+        assert node.get_frontier_coord((x1 + 2.0, y1 + 0.5), ctx, edge) == (
+            x1 + 1.0,
+            y1 + 0.25,
+        )
